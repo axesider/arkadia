@@ -762,8 +762,9 @@ local function candidate_base_forms(word)
         {"owym",   "y"}, {"owymi", "y"},
         {"ego",    "y"}, {"emu",   "y"}, {"ymi",   "y"},
         {"ych",    "y"}, {"ym",    "y"},   -- l.mn. DOP/MIE/CEL ("czarnych perel")
+        {"ej",     "y"},   -- zenski DOP/CEL/MIE ("czarnej perly")
         -- soft endings → base in -i  (ki/gi → soft, others → soft_i)
-        {"iego",   "i"}, {"iemu",  "i"}, {"imi",   "i"}, {"ich",   "i"}, {"im",    "i"},
+        {"iego",   "i"}, {"iemu",  "i"}, {"iej",   "i"}, {"imi",   "i"}, {"ich",   "i"}, {"im",    "i"},
         -- single-char (must come last)
         {"y", "y"}, {"i", "i"}, {"a", nil}, {"e", nil},
     }
@@ -1153,6 +1154,24 @@ function PhraseParser:check_forms(forms)
     return differences
 end
 
+-- check_forms odmienia z mianownika. Tu w druga strone: kazdy przypadek z powrotem na mianownik,
+-- np. "czarnej perly" -> "czarna perla". Zwraca liste roznic jak check_forms.
+function PhraseParser:check_reverse(forms)
+    local differences = {}
+    for c = Grammar.DOP, Grammar.MIE do
+        local phrase = self:parse(forms[c], c)
+        local got = phrase.noun and phrase:decline(Grammar.MIA)
+        if got ~= forms[Grammar.MIA] then
+            table.insert(differences, {
+                case_name = "z " .. forms[c],
+                expected  = forms[Grammar.MIA],
+                got       = got
+            })
+        end
+    end
+    return differences
+end
+
 -- =====================================================
 -- WSPOLNA FUNKCJA DRUKOWANIA ROZNIC
 -- idx:   numer testu (lub nil dla check_trigger)
@@ -1241,6 +1260,8 @@ function Grammar.run_dict_test(filename)
             else
                 total = total + 1
                 local mia = entry[1]
+                -- brak w slowniku zglosil juz check_forms
+                if #diffs == 0 then diffs = PhraseParser:check_reverse(forms) end
 
                 if #diffs == 0 then
                     passed = passed + 1
